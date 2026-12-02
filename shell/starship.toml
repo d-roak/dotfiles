@@ -1,0 +1,3 @@
+# defaults, except gcloud: hidden (it showed the account email)
+[gcloud]
+disabled = true

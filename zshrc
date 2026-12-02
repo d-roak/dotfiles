@@ -1,88 +1,29 @@
+# Resolve the repo from this file's real path, so the checkout can live anywhere (~/.dotfiles by default).
+DOT="${${(%):-%N}:A:h}"
+export DOT DOT_LOCAL=1
 
-# Setting PATH for Python 3.10
-# The original version is saved in .zprofile.pysave
-PATH="/Library/Frameworks/Python.framework/Versions/3.10/bin:${PATH}"
-export PATH
-eval "$(/opt/homebrew/bin/brew shellenv)"
+. "$DOT/shell/core.sh"
+. "$DOT/shell/local.sh"
 
-. "$HOME/.cargo/env"
-
-export PATH="$PATH:/Users/jpldcarvalho/.dojo/bin"
-export RUSTC_WRAPPER="/opt/homebrew/Cellar/sccache/0.5.4/bin/sccache"
-
-. "/Users/jpldcarvalho/.wasmedge/env"
-
-# Vi mode
 bindkey -v
-
 bindkey -s ^f 'tmux-sessions\n'
 
-export TERMINAL="alacritty"
-
-export ZSH="$HOME/dotfiles/oh-my-zsh"
-
-[ -d /Applications ] && export CHROME_EXECUTABLE="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
-[ ! -d /Applications ] && export CHROME_EXECUTABLE=/usr/bin/brave
-
-export GOPATH=$HOME/go
-[ -d /Applications ] && export GOROOT="$(brew --prefix go@1.20)/libexec"
-[ ! -d /Applications ] && export GOROOT=/usr/lib/go
-export GO111MODULE=on
-
-export PATH=$PATH:$GOPATH/bin:$GOROOT/bin:$HOME/.gem/ruby/2.6.0/bin:$HOME/.local/bin:/usr/share/depot_tools:$HOME/.cargo/bin:$HOME/dotfiles/scripts
-
+export ZSH="$DOT/oh-my-zsh"
 ZSH_THEME="oxide"
-
-#tmux
 plugins=(git zsh-autosuggestions vi-mode)
+[ -d "$ZSH/custom/plugins/zsh-autosuggestions" ] || plugins=(git vi-mode) # not cloned yet: run install.sh
+[ -d "$HOME/.zsh/completions" ] && FPATH="$HOME/.zsh/completions:$FPATH"
+source $ZSH/oh-my-zsh.sh   # runs compinit
 
-#ZSH_TMUX_AUTOSTART=true
-#ZSH_TMUX_AUTOCONNECT=false
-#alias tmux='tmux -u'
+have dircolors && eval "$(dircolors -b "$DOT/shell/dircolors")"
+have starship && export STARSHIP_CONFIG="$DOT/shell/starship.toml" && eval "$(starship init zsh)"
 
-#ZELLIJ_AUTO_EXIT=true
-#eval "$(zellij setup --generate-auto-start zsh)"
+# fzf: distro package on Linux, brew on macOS
+for _dir in /usr/share/fzf ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/opt/fzf/shell}; do
+	[ -f "$_dir/key-bindings.zsh" ] && source "$_dir/key-bindings.zsh" && source "$_dir/completion.zsh" && break
+done
+unset _dir
 
-alias gomobile='GO111MODULE=off gomobile'
-
-source $ZSH/oh-my-zsh.sh
-source $HOME/dotfiles/alias
-
-export EDITOR='nvim'
-
-if [ -x "$(command -v dircolors)" ]; then
-   eval "$(dircolors -b ~/dotfiles/dircolors)"
-fi
-
-export SPICETIFY_INSTALL="/home/suser/spicetify-cli"
-export PATH="$SPICETIFY_INSTALL:$PATH"
-
-eval "$(starship init zsh)"
-
-[ -d /usr/share/fzf ] && source /usr/share/fzf/key-bindings.zsh
-[ -d /usr/share/fzf ] && source /usr/share/fzf/completion.zsh
-[ -d /opt/homebrew/opt/fzf ] && source /opt/homebrew/opt/fzf/shell/key-bindings.zsh
-[ -d /opt/homebrew/opt/fzf ] && source /opt/homebrew/opt/fzf/shell/completion.zsh
-
-export PATH="$PATH:/Users/jpldcarvalho/.foundry/bin"
-# . "/Users/jpldcarvalho/.starkli/env"
-export CAIRO_ROOT="$HOME/.cairo"
-# command -v cairo-compile >/dev/null || export PATH="$CAIRO_ROOT/target/release:$PATH"
-
-export PATH="$PATH:/Users/jpldcarvalho/.starklings/dist/starklings:/opt/homebrew/opt/llvm/bin"
-
-alias gcc=/opt/homebrew/opt/llvim/bin/gcc
-alias g++=/opt/homebrew/opt/llvm/bin/g++
-alias clang=/opt/homebrew/opt/llvm/bin/clang
-
-# bun completions
-[ -s "/Users/jpldcarvalho/.bun/_bun" ] && source "/Users/jpldcarvalho/.bun/_bun"
-
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-
-export PATH="$PATH:/Users/jpldcarvalho/.protostar/dist/protostar"
-export STARKNET_KEYSTORE=~/.starkli-wallets/deployer/keystore.json
-export STARKNET_ACCOUNT=~/.starkli-wallets/deployer/account.json
-
+[ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
+[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+[ -s "$HOME/.iterm2_shell_integration.zsh" ] && source "$HOME/.iterm2_shell_integration.zsh"

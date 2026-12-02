@@ -1,0 +1,42 @@
+#!/bin/sh
+# dssh [ssh options] host
+# ssh into a machine we do not own and get our shell setup (prompt, aliases, vi mode, vimrc) without
+# installing anything there: the config travels in the ssh command and lives in a bash process
+# substitution. Nothing is written to the remote disk and the remote history is not touched.
+set -eu
+
+[ $# -ge 1 ] || { echo "usage: dssh [ssh options] host" >&2; exit 2; }
+
+DOT="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
+[ -f "$DOT/shell/core.sh" ] && [ -f "$DOT/shell/vimrc" ] || { echo "dssh: cannot find shell/core.sh next to $0" >&2; exit 1; }
+
+vim_init=$(grep -v '^"' "$DOT/shell/vimrc" | grep -v '^$' | paste -sd'|' -)
+case $vim_init in *"'"*) echo "dssh: shell/vimrc must not contain single quotes" >&2; exit 1 ;; esac
+
+# order matters: the host's own startup files first (PATH, modules, conda), ours last so they win.
+# SSH command sessions are non-login, so /etc/profile and ~/.profile were never read.
+rc=$(cat <<RC
+[ -r /etc/profile ] && . /etc/profile
+[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -r "\$HOME/.profile" ] && . "\$HOME/.profile"
+[ -r "\$HOME/.bashrc" ] && . "\$HOME/.bashrc"
+$(cat "$DOT/shell/core.sh")
+export VIMINIT='$vim_init'
+unset HISTFILE
+RC
+)
+
+payload=$(printf '%s\n' "$rc" | gzip -9 | base64 | tr -d '\n')
+
+# ssh options before the host are passed through; -t because we want a tty for the interactive shell
+if ssh -t "$@" "bash -c 'exec bash --rcfile <(echo $payload | base64 -d | gunzip) -i'"; then
+	exit 0
+else
+	status=$?
+fi
+# 127: no bash on the host. Anything else is the session's own exit status.
+if [ "$status" -eq 127 ]; then
+	echo "dssh: no bash on the remote host, falling back to plain ssh" >&2
+	exec ssh "$@"
+fi
+exit "$status"
